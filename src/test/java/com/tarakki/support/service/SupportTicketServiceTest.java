@@ -370,6 +370,28 @@ class SupportTicketServiceTest {
     }
 
     @Test
+    void getTicketsByMember_whenMemberServiceReturnsForbidden_throwsUnavailableException() {
+        UUID memberId = UUID.randomUUID();
+
+        when(memberClient.getMemberById(memberId))
+                .thenThrow(HttpClientErrorException.create(
+                        org.springframework.http.HttpStatus.FORBIDDEN,
+                        "Forbidden",
+                        org.springframework.http.HttpHeaders.EMPTY,
+                        new byte[0],
+                        java.nio.charset.StandardCharsets.UTF_8
+                ));
+
+        assertThrows(
+                MemberServiceUnavailableException.class,
+                () -> supportTicketService.getTicketsByMember(memberId)
+        );
+
+        verify(memberClient).getMemberById(memberId);
+        verifyNoInteractions(supportTicketRepository);
+    }
+
+    @Test
     void shouldGetAllTicketsSuccessfully() {
         List<SupportTicket> tickets = List.of(supportTicket);
 
