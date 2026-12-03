@@ -11,6 +11,9 @@ import java.time.Duration;
 @Configuration
 public class RestClientConfig {
 
+    public static final String INTERNAL_SERVICE_HEADER = "X-Internal-Service";
+    public static final String SUPPORT_SERVICE_ID = "support-service";
+
     @Value("${restclient.connect-timeout-ms}")
     private int connectTimeout;
 
@@ -35,6 +38,9 @@ public class RestClientConfig {
             RestClient.Builder builder,
             @Value("${member.api.endpoint}") String memberApiEndpoint) {
 
-        return builder.baseUrl(memberApiEndpoint).build();
+        return builder
+                .baseUrl(memberApiEndpoint)
+                .defaultHeader(INTERNAL_SERVICE_HEADER, SUPPORT_SERVICE_ID)
+                .build();
     }
 }
