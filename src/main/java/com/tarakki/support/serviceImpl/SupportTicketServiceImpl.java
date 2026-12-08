@@ -66,13 +66,7 @@ public class SupportTicketServiceImpl implements SupportTicketService {
     @Override
     public List<SupportTicketResponseDTO> getTicketsByMember(UUID memberId) {
 
-        try {
-            memberClient.getMemberById(memberId);
-        } catch (HttpClientErrorException.NotFound exception) {
-            throw new MemberNotFoundException(memberId);
-        } catch (RestClientException exception) {
-            throw new MemberServiceUnavailableException(exception);
-        }
+        validateMemberExists(memberId);
 
         List<SupportTicket> tickets =
                 supportTicketRepository.findByMemberId(memberId);
@@ -97,7 +91,20 @@ public class SupportTicketServiceImpl implements SupportTicketService {
     public SupportTicketResponseDTO getTicketById(UUID ticketId) {
         SupportTicket supportTicket = supportTicketRepository.findById(ticketId)
                 .orElseThrow(() -> new SupportTicketNotFoundException(ticketId));
+
+        validateMemberExists(supportTicket.getMemberId());
+
         return modelMapper.map(supportTicket, SupportTicketResponseDTO.class);
+    }
+
+    private void validateMemberExists(UUID memberId) {
+        try {
+            memberClient.getMemberById(memberId);
+        } catch (HttpClientErrorException.NotFound exception) {
+            throw new MemberNotFoundException(memberId);
+        } catch (RestClientException exception) {
+            throw new MemberServiceUnavailableException(exception);
+        }
     }
 
 }

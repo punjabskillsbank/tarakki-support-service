@@ -370,6 +370,28 @@ class SupportTicketServiceTest {
     }
 
     @Test
+    void getTicketsByMember_whenMemberServiceReturnsForbidden_throwsUnavailableException() {
+        UUID memberId = UUID.randomUUID();
+
+        when(memberClient.getMemberById(memberId))
+                .thenThrow(HttpClientErrorException.create(
+                        org.springframework.http.HttpStatus.FORBIDDEN,
+                        "Forbidden",
+                        org.springframework.http.HttpHeaders.EMPTY,
+                        new byte[0],
+                        java.nio.charset.StandardCharsets.UTF_8
+                ));
+
+        assertThrows(
+                MemberServiceUnavailableException.class,
+                () -> supportTicketService.getTicketsByMember(memberId)
+        );
+
+        verify(memberClient).getMemberById(memberId);
+        verifyNoInteractions(supportTicketRepository);
+    }
+
+    @Test
     void shouldGetAllTicketsSuccessfully() {
         List<SupportTicket> tickets = List.of(supportTicket);
 
@@ -454,7 +476,40 @@ class SupportTicketServiceTest {
         assertEquals(requestDTO.getSubject(), result.getSubject());
 
         verify(supportTicketRepository, times(1)).findById(ticketId);
+        verify(memberClient, times(1)).getMemberById(supportTicket.getMemberId());
         verify(modelMapper, times(1)).map(supportTicket, SupportTicketResponseDTO.class);
+    }
+
+    @Test
+    void getTicketById_whenMemberDoesNotExist_throwsMemberNotFoundException() {
+        when(supportTicketRepository.findById(ticketId)).thenReturn(Optional.of(supportTicket));
+        when(memberClient.getMemberById(supportTicket.getMemberId()))
+                .thenThrow(HttpClientErrorException.create(
+                        org.springframework.http.HttpStatus.NOT_FOUND,
+                        "Not Found",
+                        org.springframework.http.HttpHeaders.EMPTY,
+                        new byte[0],
+                        java.nio.charset.StandardCharsets.UTF_8
+                ));
+
+        assertThrows(MemberNotFoundException.class, () -> supportTicketService.getTicketById(ticketId));
+
+        verify(supportTicketRepository, times(1)).findById(ticketId);
+        verify(memberClient, times(1)).getMemberById(supportTicket.getMemberId());
+        verifyNoInteractions(modelMapper);
+    }
+
+    @Test
+    void getTicketById_whenMemberServiceUnavailable_throwsUnavailableException() {
+        when(supportTicketRepository.findById(ticketId)).thenReturn(Optional.of(supportTicket));
+        when(memberClient.getMemberById(supportTicket.getMemberId()))
+                .thenThrow(new ResourceAccessException("Connection refused"));
+
+        assertThrows(MemberServiceUnavailableException.class, () -> supportTicketService.getTicketById(ticketId));
+
+        verify(supportTicketRepository, times(1)).findById(ticketId);
+        verify(memberClient, times(1)).getMemberById(supportTicket.getMemberId());
+        verifyNoInteractions(modelMapper);
     }
 
     @Test
