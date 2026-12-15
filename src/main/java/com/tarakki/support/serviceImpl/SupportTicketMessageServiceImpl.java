@@ -1,5 +1,6 @@
 package com.tarakki.support.serviceImpl;
 
+import com.tarakki.common.config.MapperConfig;
 import com.tarakki.support.dto.SupportTicketMessageRequestDTO;
 import com.tarakki.support.dto.SupportTicketMessageResponseDTO;
 import com.tarakki.support.entity.SupportTicketMessage;
